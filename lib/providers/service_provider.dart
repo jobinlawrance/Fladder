@@ -30,6 +30,7 @@ import 'package:fladder/providers/incognito_mode_provider.dart';
 import 'package:fladder/providers/low_resource_provider.dart';
 import 'package:fladder/providers/sync_provider.dart';
 import 'package:fladder/providers/user_provider.dart';
+import 'package:fladder/util/playback_problem.dart';
 import 'package:fladder/util/jellyfin_extension.dart';
 
 const _userSettings = "usersettings";
@@ -124,6 +125,7 @@ class JellyService {
       );
       return response.copyWith(body: ItemBaseModel.fromBaseDto(response.bodyOrThrow, ref));
     } catch (e) {
+      notePlaybackProblem('Loading the item', e);
       return _syncedItemResponse(itemId);
     }
   }

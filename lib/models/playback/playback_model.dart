@@ -38,6 +38,7 @@ import 'package:fladder/providers/settings/video_player_settings_provider.dart';
 import 'package:fladder/providers/sync_provider.dart';
 import 'package:fladder/providers/user_provider.dart';
 import 'package:fladder/providers/video_player_provider.dart';
+import 'package:fladder/util/playback_problem.dart';
 import 'package:fladder/util/bitrate_helper.dart';
 import 'package:fladder/util/duration_extensions.dart';
 import 'package:fladder/util/localization_helper.dart';
@@ -254,6 +255,7 @@ class PlaybackModelHelper {
     PlaybackType? forcedPlaybackType,
     Duration? startPosition,
   }) async {
+    playbackProblem = '';
     try {
       if (item == null) return null;
       final userId = ref.read(userProvider)?.id;
@@ -267,13 +269,17 @@ class PlaybackModelHelper {
         _ => item,
       };
 
-      if (firstItemToPlay == null) return null;
+      if (firstItemToPlay == null) {
+        notePlaybackProblem('Nothing to play in the queue');
+        return null;
+      }
 
       final fullItemResponse = await api.usersUserIdItemsItemIdGet(itemId: firstItemToPlay.id);
 
       final fullItem = fullItemResponse.body;
 
       if (fullItem == null) {
+        notePlaybackProblem('No item, offline: ${ref.read(offlineStateProvider)}, HTTP ${fullItemResponse.statusCode}');
         return null;
       }
 
@@ -339,12 +345,14 @@ class PlaybackModelHelper {
       }
 
       if (isOffline) {
+        notePlaybackProblem('Fladder thinks it is offline');
         return await getOfflineModel();
       }
 
       return await getServerModel(PlaybackType.directStream) ?? await getOfflineModel();
     } catch (e) {
       log("Error creating playback model: ${e.toString()}");
+      notePlaybackProblem('Preparing', e);
       return null;
     }
   }
@@ -416,12 +424,14 @@ class PlaybackModelHelper {
       PlaybackInfoResponse? playbackInfo = response.body;
 
       if (playbackInfo == null) {
+        notePlaybackProblem('Playback info HTTP ${response.statusCode}', response.error);
         return null;
       }
 
       final mediaSource = playbackInfo.mediaSources?[newStreamModel?.versionStreamIndex ?? 0];
 
       if (mediaSource == null) {
+        notePlaybackProblem('No media source, server says ${playbackInfo.errorCode}');
         return null;
       }
 
@@ -502,9 +512,15 @@ class PlaybackModelHelper {
           bitRateOptions: qualityOptions,
         );
       }
+      notePlaybackProblem(
+        'Server allows no way to play it: direct play ${mediaSource.supportsDirectPlay}, '
+        'direct stream ${mediaSource.supportsDirectStream}, transcoding ${mediaSource.supportsTranscoding}, '
+        'transcoding address ${mediaSource.transcodingUrl != null}, server says ${playbackInfo.errorCode}',
+      );
       return null;
     } catch (e) {
       log(e.toString());
+      notePlaybackProblem('Asking the server', e);
       return null;
     }
   }

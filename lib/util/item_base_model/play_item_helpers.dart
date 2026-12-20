@@ -33,6 +33,7 @@ import 'package:fladder/screens/book_viewer/book_viewer_screen.dart';
 import 'package:fladder/screens/library_search/widgets/library_play_options_.dart';
 import 'package:fladder/screens/shared/fladder_notification_overlay.dart';
 import 'package:fladder/theme.dart';
+import 'package:fladder/util/playback_problem.dart';
 import 'package:fladder/util/adaptive_layout/adaptive_layout.dart';
 import 'package:fladder/util/fladder_image.dart';
 import 'package:fladder/util/list_extensions.dart';
@@ -104,7 +105,8 @@ extension PhotoAlbumExtension on PhotoAlbumModel? {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -161,7 +163,8 @@ extension ChannelModelExtension on ChannelModel? {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -194,7 +197,8 @@ extension AudioModelAudioPlayback on AudioModel? {
 
     final queue = await _fetchAudioTrackQueue(audio, ref);
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -210,7 +214,8 @@ extension AudioModelAudioPlayback on AudioModel? {
     final model = await op.valueOrCancellation(null);
     if (op.isCanceled || model == null) {
       if (!op.isCanceled && !showPlaybackOption) {
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -238,7 +243,8 @@ extension PlayQueueSource on PlaybackQueueSource? {
 
     final queue = await queueSource.fetchQueue(ref.read);
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -254,7 +260,8 @@ extension PlayQueueSource on PlaybackQueueSource? {
     final model = await op.valueOrCancellation(null);
     if (op.isCanceled || model == null) {
       if (!op.isCanceled && !showPlaybackOption) {
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -291,7 +298,8 @@ extension ArtistModelLatestTracksPlayback on ArtistModel? {
     final queue = await queueSource.fetchQueue(ref.read);
 
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -314,7 +322,8 @@ extension ArtistModelLatestTracksPlayback on ArtistModel? {
     final model = await op.valueOrCancellation(null);
     if (op.isCanceled || model == null) {
       if (!op.isCanceled && !showPlaybackOption) {
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -352,7 +361,8 @@ extension AudioModelListPlayback on List<AudioModel> {
     final model = await op.valueOrCancellation(null);
     if (op.isCanceled || model == null) {
       if (!op.isCanceled && !showPlaybackOption) {
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -380,7 +390,8 @@ extension AlbumModelInstantMixPlayback on AlbumModel? {
 
     final queue = await _fetchAlbumQueue(album, ref);
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -395,7 +406,8 @@ extension AlbumModelInstantMixPlayback on AlbumModel? {
     final model = await op.valueOrCancellation(null);
     if (op.isCanceled || model == null) {
       if (!op.isCanceled && !showPlaybackOption) {
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -435,7 +447,8 @@ extension AlbumModelInstantMixPlayback on AlbumModel? {
 
     final queue = await _fetchAlbumQueue(album, ref);
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -505,7 +518,8 @@ extension ArtistModelAddToQueue on ArtistModel? {
     final queue = await queueSource.fetchQueue(ref.read);
 
     if (queue.isEmpty) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -568,7 +582,8 @@ Future<void> _playInstantMix(
 }) async {
   final queue = await queueSource.fetchQueue(ref.read);
   if (queue.isEmpty) {
-    FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+    FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
     return;
   }
 
@@ -584,7 +599,8 @@ Future<void> _playInstantMix(
   final model = await op.valueOrCancellation(null);
   if (op.isCanceled || model == null) {
     if (!op.isCanceled && !showPlaybackOption) {
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
     }
     return;
   }
@@ -650,7 +666,8 @@ extension ItemBaseModelExtensions on ItemBaseModel? {
           log('Error closing loading dialog: $e');
         }
         if (!showPlaybackOption) {
-          FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+          FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
         }
       }
       return;
@@ -704,7 +721,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -765,7 +783,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
         } catch (e) {
           log('Error closing loading dialog: $e');
         }
-        FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+        FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       }
       return;
     }
@@ -779,7 +798,8 @@ extension ItemBaseModelsBooleans on List<ItemBaseModel> {
       } catch (e) {
         log('Error closing loading dialog: $e');
       }
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
       return;
     }
 
@@ -933,7 +953,8 @@ Future<void> _playVideo(
       } catch (e) {
         log('Error closing loading dialog: $e');
       }
-      FladderSnack.show(context.localized.unableToPlayMedia, context: context);
+      FladderSnack.show('${context.localized.unableToPlayMedia}$playbackProblem',
+            context: context, permanent: true, showCloseButton: true);
     }
     return;
   }

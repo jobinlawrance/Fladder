@@ -78,6 +78,18 @@ jobs:
           cache: true
       - run: grep -nE "applicationId|signingConfig|flavor|buildTypes" -A3 android/app/build.gradle
       - run: flutter pub get
+      # Kept between runs, so that a newer test build installs over an older one
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: xray-test-signing-key
+      - name: Sign with a throwaway test key
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storetype pkcs12 \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i sha
       - run: flutter build apk --debug --split-per-abi --target-platform android-arm64 --flavor development
       - uses: actions/upload-artifact@v4
         with:
