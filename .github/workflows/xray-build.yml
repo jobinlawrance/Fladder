@@ -98,6 +98,8 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: echo "FLUTTER_VERSION=$(jq -r .flutter .fvmrc)" >> "$GITHUB_ENV"
@@ -108,10 +110,12 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fladder-xray-web
-          path: build/web
+      # Downloads of artifacts are slow from where it is tried, git is not
+      - name: Put it on a branch
+        run: |
+          cd build/web
+          git init -q . && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "Web build"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:xray-web
 
   ios:
     runs-on: macos-latest
