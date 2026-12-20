@@ -1,0 +1,109 @@
+# Only on this branch, never in the pull request: checks the change and builds apps to try it on real devices.
+name: X-Ray test build
+
+on:
+  push:
+    branches:
+      - xray-build
+
+concurrency:
+  group: xray-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # For the pictures of the list
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "FLUTTER_VERSION=$(jq -r .flutter .fvmrc)" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@v2.19.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Tests
+        run: |
+          mkdir -p /tmp/shots
+          XRAY_SHOTS=/tmp/shots flutter test --reporter expanded test/xray_model_test.dart test/video_player_xray_test.dart > /tmp/test.txt 2>&1 || bad=1
+          cat /tmp/test.txt
+          if [ -n "$bad" ]; then
+            d="$(grep -vE '^(#|package:)' /tmp/test.txt | head -c 6000)"
+            d="${d//'%'/'%25'}"
+            echo "::error title=tests::${d//$'\n'/'%0A'}"
+            exit 1
+          fi
+      - if: always()
+        name: Pictures of the list
+        run: |
+          cd /tmp/shots && ls *.png
+          git init -q . && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "Pictures of the X-Ray list"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:xray-pictures
+      - if: always()
+        run: dart analyze --fatal-infos lib/models/items/xray_model.dart lib/providers/xray_provider.dart lib/screens/video_player test/xray_model_test.dart test/video_player_xray_test.dart
+      - if: always()
+        name: Formatting
+        run: |
+          files="lib/models/items/xray_model.dart lib/providers/xray_provider.dart lib/screens/video_player/components/video_player_xray.dart test/xray_model_test.dart test/video_player_xray_test.dart"
+          dart format --line-length 120 $files
+          for f in $files; do
+            d="$(git diff -U0 -- "$f")"
+            if [ -n "$d" ]; then
+              bad=1
+              d="${d//'%'/'%25'}"
+              echo "::error title=$f::${d//$'\n'/'%0A'}"
+            fi
+          done
+          [ -z "$bad" ]
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "FLUTTER_VERSION=$(jq -r .flutter .fvmrc)" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "21"
+          cache: gradle
+      - uses: subosito/flutter-action@v2.19.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: grep -nE "applicationId|signingConfig|flavor|buildTypes" -A3 android/app/build.gradle
+      - run: flutter pub get
+      - run: flutter build apk --debug --split-per-abi --target-platform android-arm64 --flavor development
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fladder-xray-android
+          path: build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "FLUTTER_VERSION=$(jq -r .flutter .fvmrc)" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@v2.19.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ipa --no-codesign --flavor development
+      - name: Pack the app for sideloading
+        run: |
+          cd build/ios/archive/*.xcarchive/Products/Applications
+          mkdir Payload
+          mv *.app Payload/
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" Payload/*.app/Info.plist
+          zip -qry "$GITHUB_WORKSPACE/fladder-xray.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fladder-xray-ipad
+          path: fladder-xray.ipa
