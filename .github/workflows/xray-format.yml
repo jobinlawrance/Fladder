@@ -1,0 +1,25 @@
+name: X-Ray format one file
+on:
+  push:
+    branches: [xray-build]
+    paths: [.github/workflows/xray-format.yml]
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: xray
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.4
+      - name: Format the player controls
+        run: |
+          F=lib/screens/video_player/video_player_controls.dart
+          dart format --line-length 120 "$F"
+          git diff --stat
+          mkdir out && cp "$F" out/
+          cd out && git init -q . && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "Formatted file"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:xray-format
